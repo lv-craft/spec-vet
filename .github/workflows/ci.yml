@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validar skill, links e exemplos Go
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validar a skill no padrão Agent Skills
+        run: |
+          pip install --quiet "skills-ref==0.1.1"
+          agentskills validate skills/spec-vet
+
+      - name: Validar JSONs do plugin e do marketplace
+        run: |
+          python3 -m json.tool .claude-plugin/plugin.json > /dev/null
+          python3 -m json.tool .claude-plugin/marketplace.json > /dev/null
+
+      - name: Conferir links internos dos Markdown
+        run: python3 scripts/check-links.py
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+
+      - name: go vet e testes do harness de eval
+        working-directory: eval/harness
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: go vet e testes do smoke test
+        working-directory: examples/04-smoke-test
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: golangci-lint com a config curada do repo
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
+          working-directory: examples/04-smoke-test
+          args: --config=../../.golangci.yml
+
+      - name: A skill continua instalável via npx skills
+        run: |
+          npx -y skills add . --list | tee /tmp/skills-list.txt
+          grep -q "spec-vet" /tmp/skills-list.txt

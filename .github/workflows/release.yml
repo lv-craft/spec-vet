@@ -1,0 +1,54 @@
+name: Release
+
+# CD do spec-vet: skill não tem servidor para deploy — a entrega é a
+# release versionada. Ao mergear na main, se a versão declarada em
+# .claude-plugin/plugin.json ainda não tiver tag, este workflow cria a
+# tag v<versão> e a GitHub Release com o pacote da skill anexado.
+# Merge sem bump de versão não gera release nova; o skills.sh e o
+# `npx skills add lv-craft/spec-vet` leem direto da main.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publicar release da versão declarada
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ler a versão declarada
+        id: version
+        run: |
+          version="$(python3 -c "import json; print(json.load(open('.claude-plugin/plugin.json'))['version'])")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse "v$version" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Tag v$version já existe; nada a publicar."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Empacotar a skill
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          mkdir -p dist
+          cp -r skills/spec-vet dist/
+          cp LICENSE README.md dist/
+          cd dist && zip -r "../spec-vet-v${{ steps.version.outputs.version }}.zip" . > /dev/null
+
+      - name: Criar tag e GitHub Release
+        if: steps.version.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.version.outputs.version }}" \
+            "spec-vet-v${{ steps.version.outputs.version }}.zip" \
+            --title "spec-vet v${{ steps.version.outputs.version }}" \
+            --generate-notes
