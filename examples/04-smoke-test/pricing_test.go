@@ -42,10 +42,18 @@ func TestProgressiveDiscount_QuandoSubtotalNaSegundaFaixa_DescontaSoAParcela(t *
 
 func TestProgressiveDiscount_QuandoFracaoDeCentavo_ArredondaMeioParaCima(t *testing.T) {
 	// 5% de 10 centavos = 0,5 centavo, que sobe para 1; 5% de 9 = 0,45, que fica 0.
-	if discountCents, _ := ProgressiveDiscount(10_010); discountCents != 1 {
+	discountCents, err := ProgressiveDiscount(10_010)
+	if err != nil {
+		t.Fatalf("ProgressiveDiscount(10010) erro inesperado: %v", err)
+	}
+	if discountCents != 1 {
 		t.Errorf("ProgressiveDiscount(10010) = %d, want 1", discountCents)
 	}
-	if discountCents, _ := ProgressiveDiscount(10_009); discountCents != 0 {
+	discountCents, err = ProgressiveDiscount(10_009)
+	if err != nil {
+		t.Fatalf("ProgressiveDiscount(10009) erro inesperado: %v", err)
+	}
+	if discountCents != 0 {
 		t.Errorf("ProgressiveDiscount(10009) = %d, want 0", discountCents)
 	}
 }
