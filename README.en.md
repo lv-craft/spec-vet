@@ -4,7 +4,7 @@ An agent skill that interviews before coding, writes a minimal reviewable spec,
 and only then generates Go code — with domain names, proportionate comments,
 and a public eval to measure whether any of this actually helps.
 
-> **Status: v0.1 in preparation, not yet published.** The eval protocol is
+> **Status: v0.1.0 published.** The eval protocol is
 > already in this repository, but no results have been measured or published.
 > Any number this project shows in the future will come with the raw data and
 > the method that produced it.
