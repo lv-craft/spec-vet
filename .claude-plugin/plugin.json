@@ -1,0 +1,9 @@
+{
+  "name": "spec-vet",
+  "version": "0.1.0",
+  "description": "Skill para agentes de código: entrevista curta de decisões (grill com teto), spec mínima de uma página e código Go com nomes de domínio e comentários proporcionais. / Agent skill: capped decision interview, one-page spec, and Go code with domain names and proportionate comments.",
+  "author": {
+    "name": "Bruno Mendes"
+  },
+  "license": "MIT"
+}
