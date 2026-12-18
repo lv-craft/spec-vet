@@ -1,0 +1,247 @@
+# .golangci.yml curado do spec-vet — golangci-lint v2.
+#
+# Filosofia: linter cuida do mecânico (initialism, nome curto demais para o
+# escopo, erro não tratado, godoc faltando); julgamento (nome genérico que
+# deveria ser nome de domínio, comentário que narra) é da revisão do diff.
+# Config sem curadoria gera //nolint em massa — por isso a lista é fechada e
+# cada escolha, inclusive o que ficou fora, está comentada.
+#
+# Validado com golangci-lint v2.16.0 (dez/2026). Formato v2: `version: "2"`,
+# `linters.default`, settings em `linters.settings`, formatters separados.
+# Quem ainda usa golangci-lint v1 precisa migrar (`golangci-lint migrate`).
+
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true # teste também é código: nome e helper ruins moram lá
+
+linters:
+  # Lista fechada de propósito: `default: none` + enable explícito impede que
+  # um upgrade do golangci-lint ligue linter novo e quebre o CI de todo mundo
+  # de uma vez. Linter novo entra por decisão, não por acidente.
+  default: none
+  enable:
+    # --- base de correção (o antigo conjunto "standard", explicitado) ---
+    - errcheck     # erro retornado e ignorado é bug esperando turno
+    - govet        # passes oficiais do go vet
+    - ineffassign  # atribuição que ninguém lê
+    - staticcheck  # SA (bug), S (simplificação) e ST (estilo) — ver settings
+    - unused       # código morto não exportado
+
+    # --- erros e contexto: invariantes centrais da skill ---
+    - errorlint    # == em erro, %v onde devia ser %w, type assertion em erro
+    - errname      # sentinel ErrX, tipo de erro XError (GO-NAME-05)
+    - noctx        # request HTTP sem context = cancelamento que não propaga
+    - bodyclose    # resp.Body aberto e nunca fechado vaza conexão
+    - contextcheck # função que troca o ctx herdado por Background() no meio
+
+    # --- nomes e comentários: as dores que a skill ataca ---
+    - varnamelen   # nome curto demais para o tamanho do escopo (GO-NAME-02)
+    - revive       # regras curadas abaixo (stuttering, receiver, densidade…)
+    - forbidigo    # identificadores banidos do projeto (fmt.Print, log.Print)
+    - godoclint    # godoc de símbolo exportado, formato e duplicação
+    - predeclared  # sombrear builtin (error, string, len…) confunde o leitor
+
+    # --- testes e enums ---
+    - thelper      # helper de teste sem t.Helper() reporta a linha errada
+    - exhaustive   # switch sobre enum sem cobrir caso novo quebra em silêncio
+
+    # --- higiene sem churn ---
+    - nolintlint   # //nolint exige linter nomeado e motivo escrito
+    - copyloopvar  # cópia de variável de loop (relevante em Go < 1.22)
+    - usestdlibvars # http.MethodGet em vez de "GET" solto, e afins
+    - gocritic     # só checks estáveis e de baixo ruído (ver settings)
+
+  settings:
+    errcheck:
+      # Descartar erro com `_` é decisão e deve ser escrita como decisão
+      # (GO-ERR-06); check-blank cobra a explicitação.
+      check-blank: true
+      check-type-assertions: true
+
+    staticcheck:
+      checks:
+        - all
+        # ST1003 LIGADO de propósito (vem desligado no default do
+        # staticcheck): é ele que cobra initialisms — userID, parseURL,
+        # httpClient (GO-NAME-03). Por isso revive/var-naming fica fora:
+        # dois linters cobrando a mesma coisa geram achado duplicado.
+        # ST1016 (receiver consistente entre métodos) também fica ligado.
+        - -ST1000 # comentário de pacote: quem cobra é o godoclint
+        - -ST1020 # forma do godoc: idem, godoclint cobre
+        - -ST1021 # idem
+        - -ST1022 # idem
+
+    revive:
+      # Sem enable-default-rules: só entra regra listada aqui. Regra do
+      # revive que duplica staticcheck (unreachable-code, empty-block,
+      # redefines-builtin-id…) fica fora para não duplicar achado.
+      rules:
+        - name: exported # godoc em exportado + stuttering (user.UserName)
+          arguments: ["check-public-interface"]
+        - name: receiver-naming # receiver curto e consistente (GO-NAME-02)
+          arguments: [{ max-length: 2 }]
+        - name: package-naming # pacote util/common/helpers é proibido
+          arguments:
+            - check-extra-bad-name: true
+              user-defined-bad-names: ["util", "utils", "common", "helpers", "misc"]
+        - name: context-as-argument # ctx é o primeiro parâmetro (GO-CONC-01)
+        - name: context-keys-type # chave de contexto não é string solta
+        - name: indent-error-flow # happy path sem indentação desnecessária
+        - name: superfluous-else
+        - name: early-return
+        - name: error-strings # mensagem minúscula, sem pontuação (GO-ERR-04)
+        - name: errorf # errors.New vs fmt.Errorf sem %w
+        - name: confusing-naming # nomes que diferem só pela caixa
+        - name: confusing-results # (int, int) sem nome não diz quem é quem
+        - name: unused-parameter
+          arguments: [{ allow-regex: "^_" }]
+        - name: unused-receiver
+        - name: unexported-return # retornar tipo não exportado de API pública
+        - name: modifies-value-receiver # mutar cópia achando que mutou o original
+        - name: waitgroup-by-value
+        - name: defer # defer em loop, recover fora de lugar
+        - name: struct-tag
+        - name: time-naming # timeout sem unidade no nome (timeoutSecs, não timeout)
+        - name: blank-imports # import _ só com justificativa conhecida
+        - name: duplicated-imports
+        - name: use-any # any em vez de interface{} em código novo
+        # comments-density NÃO entra: no revive ela cobra densidade MÍNIMA
+        # de comentários, o oposto do que a política quer. Teto de narração
+        # não tem linter pronto; é revisão do diff + métrica do eval.
+
+    varnamelen:
+      # Nome de 1–2 letras só em escopo curto (max-distance linhas).
+      max-distance: 10
+      min-name-length: 3
+      # Receiver curto é idioma Go (revive/receiver-naming cobra
+      # consistência); type param T/K/V idem. Named return é cobrado.
+      check-receiver: false
+      check-return: true
+      check-type-param: false
+      ignore-type-assert-ok: true
+      ignore-map-index-ok: true
+      ignore-chan-recv-ok: true
+      ignore-names: [i, j, k, err, ctx, ok]
+      ignore-decls:
+        - w http.ResponseWriter
+        - r *http.Request
+        - t *testing.T
+        - b *testing.B
+
+    forbidigo:
+      # forbidigo enxerga uso de identificador, não declaração de variável:
+      # não dá para banir `data`/`result` por aqui sem falso positivo em
+      # massa. Nome genérico continua sendo julgamento na revisão do diff.
+      forbid:
+        - pattern: ^fmt\.Print.*$
+          msg: "Use log/slog estruturado (GO-LOG-01), não fmt.Print."
+        - pattern: ^print(ln)?$
+          msg: "Builtin print/println não vai para produção."
+        - pattern: ^log\.(Print|Printf|Println)$
+          msg: "Use log/slog estruturado (GO-LOG-01). log.Fatal na borda (main) segue permitido."
+      analyze-types: true
+
+    godoclint:
+      # Divisão de trabalho sem achado duplicado: revive/exported cobra
+      # existência, forma ("Charge ...") e stuttering do godoc de símbolo;
+      # godoclint fica com o que o revive não cobre — comentário de pacote
+      # (pkg-doc, single-pkg-doc) e formato de Deprecated (GO-DOC-02/04).
+      # Por isso start-with-name sai e require-doc não entra: duplicariam o
+      # revive. require-pkg-doc também fora: pacote interno pequeno e óbvio
+      # dispensa cerimônia; ligue se o seu projeto é biblioteca pública.
+      default: basic
+      disable:
+        - start-with-name
+
+    exhaustive:
+      # default explícito conta como cobertura: quem quer exaustividade
+      # estrita mesmo com default liga default-case-required no seu repo.
+      default-signifies-exhaustive: true
+
+    nolintlint:
+      require-explanation: true # //nolint sem motivo não passa
+      require-specific: true    # //nolint genérico não passa
+
+    gocritic:
+      # gocritic entra só com checks estáveis e de baixo ruído; o conjunto
+      # completo sobrepõe revive/staticcheck e gera achado opinativo demais
+      # para uma config que quer ser adotada sem briga.
+      disable-all: true
+      enabled-checks:
+        - commentedOutCode # código comentado é proibido (camada 3)
+        - dupArg
+        - dupBranchBody
+        - equalFold
+        - exitAfterDefer
+        - nilValReturn
+        - sloppyLen
+        - truncateCmp
+        - typeAssertChain
+        - underef
+        - unlambda
+        - weakCond
+
+  exclusions:
+    generated: lax # código gerado não é revisado à mão; não cobre achado nele
+    rules:
+      # Em teste, nome curto de tabela (tt, tc) e fmt.Print de diagnóstico
+      # são aceitáveis, e godoc em TestX é redundante — o nome do teste já
+      # é a aceitação (GO-TEST-01). O resto das regras continua valendo.
+      - path: _test\.go
+        linters:
+          - varnamelen
+          - forbidigo
+          - godoclint
+
+issues:
+  # Não esconda achado: limite por linter só serve para CI parecer verde.
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  # Sem dedup por linha: ST1003 e unused-parameter na mesma assinatura são
+  # dois problemas, e esconder um atrás do outro gera ciclo extra de check.
+  uniq-by-line: false
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      # Ajuste para agrupar os imports do seu módulo, ex.:
+      # local-prefixes: [github.com/sua-org/seu-modulo]
+      local-prefixes: []
+
+# ---------------------------------------------------------------------------
+# Fora de propósito (opt-in consciente, não esquecimento):
+#
+# - wrapcheck: força wrap em todo erro de pacote externo e produz o
+#   empilhamento "failed to…: failed to…" que GO-ERR-02 proíbe. Wrap é
+#   julgamento: envolva quando houver contexto novo a acrescentar.
+# - misspell: corrige inglês; comentário e godoc em PT-BR viram falso
+#   positivo em massa. Comunidade BR primeiro, config também.
+# - godot: exige ponto final em todo comentário, inclusive interno curto;
+#   conflita com a política de comentários proporcionais.
+# - godox: bane TODO/FIXME; aqui TODO com dono e contexto é permitido
+#   (core/comments.md, camada 3) e quem julga é a revisão.
+# - funlen/gocyclo/gocognit/cyclop: limite arbitrário de tamanho/complexidade
+#   gera refactor cosmético para passar no número. Complexidade é julgamento
+#   + teste de aceitação; ligue com teto do seu time se ele tiver um.
+# - exhaustruct: exige inicializar todo campo; ruidoso com struct de config
+#   e zero value útil, que a skill incentiva.
+# - gochecknoglobals/depguard/gosec: dependem do contexto (serviço exposto,
+#   fronteira arquitetural). gosec é recomendável em serviço público —
+#   ligue conscientemente, não por padrão herdado.
+# - paralleltest/testpackage: política de time sobre teste, não correção.
+# - nonamedreturns: named return + defer para wrap de erro é idiomático;
+#   banir por regra piora o código que a skill quer produzir.
+# - gofumpt (formatter): estilo além do gofmt gera diff de churn em repo
+#   existente. Adote se o time já usa; não imponha via skill.
+# - intrange/modernize/perfsprint: sugestões de modernização úteis, mas
+#   geram churn em código estável; rode como tarefa própria, não no CI.
+# - fatcontext: sobrepõe contextcheck com mais falso positivo em loop com
+#   ctx derivado legítimo.
+# - revive/comments-density: cobra densidade mínima de comentários, o
+#   oposto da política proporcional; teto de narração é revisão + eval.
+# ---------------------------------------------------------------------------
