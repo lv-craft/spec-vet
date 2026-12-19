@@ -1,0 +1,46 @@
+name: "Sugestão de regra / Rule suggestion"
+description: "Propor uma regra nova ou refinar uma existente. Regra sem fonte não entra. / Propose a new rule or refine one. No source, no rule."
+title: "[regra] "
+labels: ["regra"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A regra dura do projeto: toda regra tem fonte primária e um jeito de
+        verificar. Veja o formato de card no
+        [CONTRIBUTING](https://github.com/lv-craft/spec-vet/blob/main/CONTRIBUTING.md).
+        The hard rule: every rule needs a primary source and a way to verify it.
+  - type: textarea
+    id: regra
+    attributes:
+      label: "A regra, em uma ou duas frases / The rule, in one or two sentences"
+    validations:
+      required: true
+  - type: textarea
+    id: porque
+    attributes:
+      label: "O problema concreto que ela evita / The concrete problem it avoids"
+    validations:
+      required: true
+  - type: input
+    id: fonte
+    attributes:
+      label: "Fonte primária (URL) / Primary source (URL)"
+      description: "Effective Go, Google/Uber Go Style Guide, doc oficial ou medição reproduzível."
+    validations:
+      required: true
+  - type: dropdown
+    id: verificacao
+    attributes:
+      label: "Como se verifica? / How is it verified?"
+      options:
+        - "lint"
+        - "teste / test"
+        - "julgamento sobre o diff / judgment on the diff"
+    validations:
+      required: true
+  - type: textarea
+    id: antes-depois
+    attributes:
+      label: "Antes / depois em Go (compilável) / Before / after in Go (compilable)"
+      render: go

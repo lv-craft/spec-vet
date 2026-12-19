@@ -1,0 +1,42 @@
+name: "Relato de uso / Usage report"
+description: "Você usou a spec-vet num projeto real? Conta como foi — bom ou ruim. / Used spec-vet on a real project? Tell us how it went."
+title: "[uso] "
+labels: ["relato-de-uso"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Relato de uso real vale mais que opinião: é o que decide o que entra
+        na próxima versão. Número sem dado bruto não vira claim do projeto,
+        mas o relato entra como está.
+        Real usage beats opinion: it decides what lands in the next version.
+  - type: textarea
+    id: contexto
+    attributes:
+      label: "Contexto / Context"
+      description: "Tipo de projeto, tamanho da tarefa, agente e modelo. Sem nada sigiloso. / Project type, task size, agent and model. Nothing confidential."
+    validations:
+      required: true
+  - type: textarea
+    id: o-que-ajudou
+    attributes:
+      label: "O que ajudou? / What helped?"
+      description: "Grill, spec, nomes, comentários, fast lane… com exemplo se der."
+    validations:
+      required: true
+  - type: textarea
+    id: o-que-atrapalhou
+    attributes:
+      label: "O que atrapalhou ou faltou? / What got in the way or was missing?"
+    validations:
+      required: true
+  - type: dropdown
+    id: usaria-de-novo
+    attributes:
+      label: "Usaria de novo? / Would you use it again?"
+      options:
+        - "Sim / Yes"
+        - "Sim, com ajustes / Yes, with changes"
+        - "Não / No"
+    validations:
+      required: true

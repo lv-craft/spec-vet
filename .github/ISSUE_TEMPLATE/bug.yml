@@ -1,0 +1,36 @@
+name: "Bug da skill / Skill bug"
+description: "A skill fez algo errado: pergunta demais, spec ruim, código fora do padrão. / The skill did something wrong."
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado pelo relato. Quanto mais concreto, mais rápido vira correção.
+        Thanks for reporting — the more concrete, the faster it becomes a fix.
+  - type: textarea
+    id: o-que-aconteceu
+    attributes:
+      label: "O que aconteceu? / What happened?"
+      description: "O pedido que você fez e o que a skill respondeu ou gerou. Cole o trecho relevante, sem segredos. / Your prompt and what the skill produced. Paste the relevant part, no secrets."
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: "O que você esperava? / What did you expect?"
+    validations:
+      required: true
+  - type: input
+    id: agente
+    attributes:
+      label: "Agente e modelo / Agent and model"
+      placeholder: "ex.: Claude Code, modelo X"
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: "Versão da skill / Skill version"
+      description: "Tag, commit ou como instalou. / Tag, commit, or how you installed it."
+      placeholder: "ex.: v0.1.0, npx skills add lv-craft/spec-vet"
