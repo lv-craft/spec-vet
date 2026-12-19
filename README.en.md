@@ -4,7 +4,13 @@ An agent skill that interviews before coding, writes a minimal reviewable spec,
 and only then generates Go code — with domain names, proportionate comments,
 and a public eval to measure whether any of this actually helps.
 
-> **Status: v0.1.0 published.** The eval protocol is
+> **Status: v0.1.1 (real-use fix).** Two defects the maintainer hit using
+> v0.1.0 — too many comments even with the skill, and code generated in
+> Portuguese by imitating the instructions — became hard rules: identifiers
+> and comments in English by default (Portuguese only at the user-facing
+> edge or where the repo already uses it) and a countable comment budget
+> (1–2 line godoc, internal comments under 10% of new lines, justification
+> list on delivery). The eval protocol is
 > already in this repository, but no results have been measured or published.
 > Any number this project shows in the future will come with the raw data and
 > the method that produced it.
@@ -138,7 +144,7 @@ gh skill install lv-craft/spec-vet spec-vet --agent claude-code --scope project
 
 `--agent` picks the agent, `--scope project|user` chooses between the
 project and your user, and `--pin <tag-or-commit>` pins a version (e.g.
-`--pin v0.1.0`) instead of following the default branch.
+`--pin v0.1.1`) instead of following the default branch.
 
 ### 3. Claude Code plugin
 
@@ -205,6 +211,18 @@ and raw-data format — lives in [eval/PROTOCOL.md](eval/PROTOCOL.md). Results,
 when they exist, will be published with raw data versioned in this repository,
 including if they are unfavorable. To propose an eval task or a new rule, see
 [CONTRIBUTING.md](CONTRIBUTING.md) (in Portuguese).
+
+## Feedback
+
+Used spec-vet on a real project? Your report — good or bad — is what
+decides what lands in the next version:
+
+- [Usage report](https://github.com/lv-craft/spec-vet/issues/new?template=relato-de-uso.yml):
+  context, what helped, what got in the way.
+- [Skill bug](https://github.com/lv-craft/spec-vet/issues/new?template=bug.yml)
+  and [rule suggestion](https://github.com/lv-craft/spec-vet/issues/new?template=regra.yml)
+  (no source, no rule — see [CONTRIBUTING](CONTRIBUTING.md), in Portuguese).
+- Questions or open-ended ideas: [Discussions](https://github.com/lv-craft/spec-vet/discussions).
 
 ## Credits and sources
 

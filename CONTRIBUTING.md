@@ -4,6 +4,20 @@ Obrigado pelo interesse. Este projeto é pequeno e opinativo de propósito:
 poucas regras, cada uma com fonte, e nenhuma promessa que o eval ainda não
 mediu. Contribuições que respeitam isso são bem-vindas.
 
+## Feedback e relatos de uso
+
+Nem tudo é PR. Os canais, do mais concreto ao mais aberto:
+
+- **Relato de uso real** — usou num projeto, conta como foi:
+  [template de relato](https://github.com/lv-craft/spec-vet/issues/new?template=relato-de-uso.yml).
+  É esse relato que decide o que entra na próxima versão.
+- **Bug da skill** — ela perguntou demais, gerou spec ruim ou código fora
+  do padrão: [template de bug](https://github.com/lv-craft/spec-vet/issues/new?template=bug.yml).
+- **Regra nova** — pelo [template de regra](https://github.com/lv-craft/spec-vet/issues/new?template=regra.yml)
+  ou direto em PR com o card no formato abaixo.
+- **Pergunta ou ideia solta** —
+  [Discussões](https://github.com/lv-craft/spec-vet/discussions).
+
 ## A regra dura: nada de claim sem medição
 
 Nenhum texto deste repositório — README, skill, exemplo, descrição de PR —

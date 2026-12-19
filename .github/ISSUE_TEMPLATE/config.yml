@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "Discussões / Discussions"
+    url: https://github.com/lv-craft/spec-vet/discussions
+    about: "Pergunta, ideia solta ou conversa sobre a skill — sem ser bug nem regra. / Questions and open-ended ideas."
+  - name: "Eval público / Public eval"
+    url: https://github.com/lv-craft/spec-vet/blob/main/eval/PROTOCOL.md
+    about: "Protocolo e como rodar o harness antes de submeter uma execução. / Protocol and how to run the harness."
