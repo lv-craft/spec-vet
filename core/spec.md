@@ -65,8 +65,8 @@ linha de spec** — assim como não merecia pergunta no grill.
 - <o que esta tarefa não faz>
 
 ## Aceitação (nomes de testes)
-- TestX_QuandoY_RetornaZ
-- TestX_QuandoW_FalhaComErrQ
+- TestX_WhenY_ReturnsZ
+- TestX_WhenW_FailsWithErrQ
 ```
 
 Seções sem conteúdo são omitidas, não preenchidas com "N/A" — spec de tarefa
