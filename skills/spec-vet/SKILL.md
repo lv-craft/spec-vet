@@ -1,17 +1,17 @@
 ---
 name: spec-vet
-description: "Escreve, corrige e revisa código Go com entrevista curta de decisões (grill com teto de 5 perguntas; 0 em tarefa pequena), spec mínima de uma página com aceitação como nomes de testes, nomes de domínio anti-genéricos, comentários proporcionais e check mecânico (go vet, testes, golangci-lint). Use ao implementar, corrigir ou refatorar código Go, criar feature, endpoint ou handler, quando pedirem spec, grill, entrevista ou SDD antes de programar, review de diff, ou melhorar a qualidade de código gerado por IA — mesmo sem citar esta skill. Writes and reviews Go code with a capped decision interview and a one-page spec. Não use para outras linguagens."
+description: "Escreve, corrige e revisa código Go com entrevista curta de decisões (grill com teto de 5 perguntas; 0 em tarefa pequena), spec mínima de uma página com aceitação como nomes de testes, nomes de domínio anti-genéricos em inglês, orçamento de comentários verificável e check mecânico (go vet, testes, golangci-lint). Use ao implementar, corrigir ou refatorar código Go, criar feature, endpoint ou handler, quando pedirem spec, grill, entrevista ou SDD antes de programar, review de diff, ou melhorar a qualidade de código gerado por IA — mesmo sem citar esta skill. Writes and reviews Go code with a capped decision interview and a one-page spec. Não use para outras linguagens."
 license: MIT
 compatibility: "Requer Go 1.22+ para compilar e testar; golangci-lint v2 é opcional e só alimenta o check mecânico (sem ele, o fluxo degrada para go vet + testes)."
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   project: "spec-vet"
 ---
 
 # spec-vet — Go
 
 Entreviste pouco, especifique numa página, escreva Go idiomático com nomes de
-domínio e comentários proporcionais, prove com teste e lint. A meta é diff que
+domínio em inglês e poucos comentários justificáveis, prove com teste e lint. A meta é diff que
 um sênior aprovaria sem pedir mudança — sem cerimônia que custe mais que o
 retrabalho que ela evita.
 
@@ -37,8 +37,8 @@ são Go). Regra desta skill que contradiz o repositório perde, e a divergência
 ### 1. Inspect — fatos vêm do repositório, nunca de pergunta
 
 Antes de perguntar ou escrever, levante em uma passada curta: versão do Go
-(`go.mod`), layout e fronteiras de pacote, convenções vigentes de erro/log/
-teste, `.golangci.yml` existente, `GLOSSARY.md`, artefato de SDD já usado
+(`go.mod`), layout e fronteiras de pacote, idioma vigente dos identificadores/
+comentários, convenções vigentes de erro/log/teste, `.golangci.yml` existente, `GLOSSARY.md`, artefato de SDD já usado
 (Spec Kit/OpenSpec/Kiro) e o código vizinho ao ponto de mudança. Fato que o
 repositório responde não vira pergunta nem premissa.
 
@@ -68,7 +68,7 @@ spec-vet aprofunda, mas não é pré-requisito):
 Conteúdo: contrato público
 (assinaturas Go), semântica de erro, concorrência/ciclo de vida, invariantes
 e limites, **fora de escopo explícito** e **aceitação como nomes de testes**
-(`TestCharge_QuandoCartaoRecusado_RetornaErrCardDeclined`). Se o projeto já
+(`TestCharge_WhenCardDeclined_ReturnsErrCardDeclined`). Se o projeto já
 usa Spec Kit/OpenSpec/Kiro, escreva no artefato dele; não crie arquivo
 concorrente. Mostre a spec ao usuário antes do código quando houver decisão
 de contrato; em tarefa normal sem decisão nova, siga e anexe à entrega.
@@ -93,6 +93,16 @@ de contrato; em tarefa normal sem decisão nova, siga e anexe à entrega.
   o repositório já segue essa fronteira — não imponha arquitetura que o
   projeto não tem.
 
+**Idioma do código — regra dura, sem exceção silenciosa:** identificadores,
+nomes de pacote e de arquivo, nomes de teste/subteste, comentários e godoc
+são escritos **em inglês por padrão**; repositório novo nasce em inglês. O
+idioma da conversa com o usuário e o idioma desta skill **não** são o idioma
+do código — não imite o português das instruções. Português só entra onde o
+repositório já o usa de forma consistente (convenção vigente vence, declarada
+na entrega) ou na borda voltada ao usuário final: texto de UI, mensagem de
+bot, contrato de API já publicado, schema já aplicado. Misturar idiomas no
+mesmo pacote é defeito, não estilo.
+
 **Nomes anti-genéricos** (`references/naming.md`): proibido por padrão
 `data`, `info`, `result`, `temp`, `value`, `item`, `obj`, `manager`,
 `helper`, `utils`, `processor`, `handler`/`service` sem domínio — quando há
@@ -103,12 +113,19 @@ qualquer outro programa, está genérico demais. Escopo curto tolera nome curto
 alta (`userID`, `parseURL`), sem stuttering (`user.Name`), receiver de 1–2
 letras consistente, sentinel `ErrX`, termo do glossário é o nome no código.
 
-**Comentários em 3 camadas** (`references/comments.md`): (1) godoc obrigatório em símbolo exportado,
-começando pelo nome, descrevendo contrato e como falha; (2) interno só
-porquê — razão da escolha, restrição externa, invariante, surpresa
-deliberada; (3) proibido narração (`// incrementa o contador`), repetição de
-nome/tipo, cabeçalho decorativo, código comentado, TODO sem dono/contexto.
-Metade da limpeza de comentário é renomear: nome de domínio dispensa narração.
+**Comentários: 3 camadas com orçamento verificável**
+(`references/comments.md`): (1) godoc obrigatório em símbolo exportado,
+começando pelo nome, **1–2 linhas** de contrato e como falha — mais que isso
+só com garantia de concorrência/ownership que não caiba; (2) interno só
+porquê não óbvio — razão da escolha, restrição externa, invariante, surpresa
+deliberada; (3) proibido narração de linha **e de bloco** (`// valida o
+input` acima do bloco de validação é narração), repetição de nome/tipo,
+cabeçalho decorativo, código comentado, TODO sem dono/contexto. **Teto:**
+linhas de comentário interno novas < 10% das linhas de código novas do diff
+(godoc fora da conta); estourar exige justificativa declarada na entrega.
+Antes de entregar, liste cada comentário adicionado com uma linha de
+justificativa — o que não se justifica em uma linha, apaga. Metade da
+limpeza de comentário é renomear: nome de domínio dispensa narração.
 
 **Logs proporcionais** (`references/logging.md`): `log/slog` estruturado,
 chave de campo estável, mensagem curta sem interpolar dado; erro logado uma
@@ -126,7 +143,8 @@ loop); nunca segredo, PII ou payload inteiro.
 3. Corrija achados de verdade; `//nolint` só com linter nomeado e motivo
    escrito, nunca em massa para calar a ferramenta.
 4. **Revisão de julgamento sobre o diff** (o que linter nenhum pega): nomes
-   novos contra o domínio/glossário, comentários novos contra as 3 camadas,
+   novos contra o domínio/glossário e o idioma (inglês, salvo convenção do
+   repo declarada), comentários novos contra as 3 camadas e o teto de 10%,
    cada teste de aceitação da spec existe e passa. Liste renomeações feitas.
 5. Dois ciclos de correção no máximo. Se o segundo não fechar, pare e reporte
    o que resta com a saída — não entre em loop de lint nem reescreva o que já
@@ -134,7 +152,9 @@ loop); nunca segredo, PII ou payload inteiro.
 
 ### 6. Entrega com evidência
 
-Entregue: resumo do diff, decisões do grill e premissas assumidas, fora de
+Entregue: resumo do diff, decisões do grill e premissas assumidas, a lista
+de comentários adicionados com uma linha de justificativa cada (ou "nenhum
+comentário interno adicionado"), fora de
 escopo, testes rodados com resultado (comando + saída resumida), resultado do
 lint ou a declaração de que ele não rodou e por quê, e qualquer divergência
 entre esta skill e a convenção do repositório. `GLOSSARY.md` só se um termo de domínio
@@ -170,7 +190,9 @@ pré-requisito.
 - Spec que descreve implementação, repete documentação existente ou não tem
   fora de escopo.
 - Gerar helper/abstração que ninguém pediu, interface para uma implementação
-  só, comentário que narra, nome que caberia em qualquer programa.
+  só, comentário que narra linha ou bloco, nome que caberia em qualquer
+  programa, identificador/comentário em português porque a conversa ou esta
+  skill estão em português.
 - Calar linter com `//nolint` genérico, rodar check em loop, entregar sem
   evidência ou com evidência inventada.
 - Gastar token relendo artefato: a spec mínima é o único documento que
