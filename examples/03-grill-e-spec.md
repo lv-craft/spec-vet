@@ -60,12 +60,12 @@ pergunta.
   Ordenação configurável. Total de pedidos do cliente.
 
 ## Aceitação (nomes de testes)
-- TestListByCustomer_PrimeiraPagina_RetornaMaisRecentesPrimeiro
-- TestListByCustomer_ComCursor_ContinuaSemRepetirNemPular
-- TestListByCustomer_ClienteSemPedidos_RetornaPaginaVaziaSemErro
-- TestListByCustomer_CursorInvalido_RetornaErrInvalidCursor
-- TestListByCustomer_SizeAcimaDoMaximo_AplicaClampDe100
-- TestListByCustomer_ContextoCancelado_RetornaErroDoContexto
+- TestListByCustomer_FirstPage_ReturnsNewestFirst
+- TestListByCustomer_WithCursor_ContinuesWithoutRepeatingOrSkipping
+- TestListByCustomer_CustomerWithoutOrders_ReturnsEmptyPageWithoutError
+- TestListByCustomer_InvalidCursor_ReturnsErrInvalidCursor
+- TestListByCustomer_SizeAboveMax_ClampsTo100
+- TestListByCustomer_CanceledContext_ReturnsContextError
 ```
 
 Repare no que a spec **não** contém: estrutura interna, query SQL, nome de

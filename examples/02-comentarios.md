@@ -23,34 +23,34 @@ import (
 	"sync"
 )
 
-// Inventory é a struct que representa o inventário.
+// Inventory is the struct that represents the inventory.
 type Inventory struct {
-	// mu é o mutex usado para proteger o acesso concorrente.
+	// mu is the mutex used to protect concurrent access.
 	mu sync.Mutex
-	// available é o mapa de produtos disponíveis.
+	// available is the map of available products.
 	available map[string]int
 }
 
-// ErrInsufficientStock é o erro retornado quando não há estoque suficiente.
+// ErrInsufficientStock is the error returned when stock is insufficient.
 var ErrInsufficientStock = errors.New("insufficient stock")
 
-// Reserve reserva unidades de um produto.
+// Reserve reserves units of a product.
 func (inv *Inventory) Reserve(productID string, units int) error {
-	// Trava o mutex para garantir acesso exclusivo.
+	// Lock the mutex to guarantee exclusive access.
 	inv.mu.Lock()
-	// Destrava o mutex ao final da função.
+	// Unlock the mutex at the end of the function.
 	defer inv.mu.Unlock()
 
-	// Verifica se há unidades suficientes disponíveis.
+	// Check whether enough units are available.
 	if inv.available[productID] < units {
-		// Se não houver, retorna o erro de estoque insuficiente.
+		// If not, return the insufficient stock error.
 		return ErrInsufficientStock
 	}
 
-	// Decrementa as unidades disponíveis.
+	// Decrement the available units.
 	inv.available[productID] -= units
 
-	// Retorna nil indicando sucesso.
+	// Return nil indicating success.
 	return nil
 }
 ```
@@ -69,31 +69,31 @@ import (
 	"sync"
 )
 
-// ErrInsufficientStock é retornado por Reserve quando o estoque disponível do
-// produto é menor que o solicitado. Nesse caso nada é reservado: a reserva é
-// tudo-ou-nada, nunca parcial.
+// ErrInsufficientStock is returned by Reserve when the product's available
+// stock is below the requested amount. Nothing is reserved then: the
+// reservation is all-or-nothing, never partial.
 var ErrInsufficientStock = errors.New("insufficient stock")
 
-// Inventory controla o estoque disponível por produto. É seguro para uso
-// concorrente; o valor zero não é utilizável, use NewInventory.
+// Inventory tracks available stock per product. It is safe for concurrent
+// use; the zero value is not usable, use NewInventory.
 type Inventory struct {
 	mu        sync.Mutex
 	available map[string]int
 }
 
-// NewInventory cria um Inventory com o estoque inicial dado, por productID.
+// NewInventory creates an Inventory with the given initial stock, by productID.
 func NewInventory(available map[string]int) *Inventory {
 	return &Inventory{available: available}
 }
 
-// Reserve baixa units do estoque de productID. Retorna
-// ErrInsufficientStock, sem baixar nada, se o disponível for menor que units.
+// Reserve deducts units from productID's stock. It returns
+// ErrInsufficientStock, deducting nothing, if available stock is below units.
 func (inv *Inventory) Reserve(productID string, units int) error {
 	inv.mu.Lock()
 	defer inv.mu.Unlock()
 
-	// Checar e baixar sob o mesmo lock: separar os dois abriria janela para
-	// duas reservas simultâneas aprovarem o mesmo estoque.
+	// Check and deduct under the same lock: splitting them would open a window
+	// for two concurrent reservations to approve the same stock.
 	if inv.available[productID] < units {
 		return ErrInsufficientStock
 	}
