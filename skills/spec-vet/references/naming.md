@@ -75,3 +75,19 @@ termo que o domínio já usa no repositório — não invente sinônimo por tare
 modelo mental do time em dois.
 
 **Fonte:** política do spec-vet (núcleo, glossário preguiçoso).
+
+## GO-NAME-07 — Identificador em inglês por padrão; português só na borda
+
+**Regra:** identificador, nome de pacote, nome de arquivo, nome de
+teste/subteste, comentário e godoc nascem **em inglês**; repositório novo
+nasce em inglês. Português só onde o repositório já o usa de forma
+consistente (convenção vigente vence e é declarada na entrega) ou na borda
+voltada ao usuário final: texto de UI, mensagem de bot, contrato de API já
+publicado, schema já aplicado. O idioma da conversa com o usuário — e o
+desta skill — não é o idioma do código; não imite o português das
+instruções. Misturar idiomas no mesmo pacote é defeito.
+**Porquê:** ecossistema, stdlib, busca e contratação falam inglês; e em uso
+real a ausência desta regra fez o agente escrever código em português por
+imitação das instruções (defeito reportado pelo mantenedor).
+
+**Fonte:** política do spec-vet (idioma do código).
