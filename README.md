@@ -4,7 +4,7 @@ Uma skill para agentes de código que entrevista antes de programar, escreve uma
 spec mínima revisável e só então gera código Go — com nomes de domínio,
 comentários proporcionais e um eval público para medir se isso ajuda de verdade.
 
-> **Status: v0.1 em preparação, ainda não publicada.** O protocolo do eval já
+> **Status: v0.1.0 publicada.** O protocolo do eval já
 > está neste repositório, mas nenhum resultado foi medido ou publicado até aqui.
 > Qualquer número que apareça neste projeto no futuro virá acompanhado dos dados
 > brutos e do método que o gerou.
