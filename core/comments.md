@@ -1,4 +1,4 @@
-# Comentários proporcionais — três camadas
+# Comentários — três camadas com orçamento verificável
 
 Núcleo agnóstico de linguagem do spec-vet. A dor que esta política ataca é o
 comentário de narração típico de código gerado por IA: texto que repete o que
@@ -6,6 +6,10 @@ a linha seguinte já diz, envelhece na primeira edição e treina o leitor a
 ignorar todos os comentários — inclusive os que importam.
 
 Regra-mãe: **comentário explica contrato e porquê; nunca narra o código.**
+E comentário é código: segue o idioma dos identificadores — **inglês por
+padrão**, português só onde o repositório já o usa consistentemente ou na
+borda voltada ao usuário final. O idioma da conversa e o desta documentação
+não autorizam comentário em português; os exemplos abaixo já seguem a regra.
 Se o comentário continua verdadeiro depois de renomear as variáveis, ele
 provavelmente está narrando. Se ele explica algo que o código não consegue
 dizer, ele está trabalhando.
@@ -21,13 +25,13 @@ implementação:
 - começa com o nome do símbolo, na convenção da linguagem (godoc, Javadoc…).
 
 ```go
-// Charge debita o cartão do cliente e retorna o recibo.
-// Retorna ErrCardDeclined se a operadora recusar; nesse caso nenhum
-// débito parcial é feito e a chamada pode ser repetida com outro cartão.
+// Charge debits the customer's card and returns the receipt. It returns
+// ErrCardDeclined when the issuer refuses; no partial debit is made then,
+// so the call can be retried with another card.
 func Charge(ctx context.Context, card Card, amount Money) (Receipt, error)
 ```
 
-Doc comment que só repete o nome ("// Charge cobra o cartão") é ruído com
+Doc comment que só repete o nome ("// Charge charges the card") é ruído com
 carimbo de obrigação: ou ele acrescenta contrato, ou o nome da função está
 errado e é ele que deve mudar.
 
@@ -42,8 +46,8 @@ Dentro do código, comente apenas o que o leitor não consegue inferir:
 - **surpresa deliberada**: comportamento que parece bug e não é.
 
 ```go
-// A operadora rejeita reenvio com a mesma chave por 24h; por isso a
-// chave inclui o número da tentativa, e não só o ID da fatura.
+// The issuer rejects key reuse for 24h, so the key carries the attempt
+// number, not just the invoice ID.
 key := fmt.Sprintf("%s:%d", invoice.ID, attempt)
 ```
 
@@ -54,9 +58,11 @@ uma referência curta.
 
 ## Camada 3 — proibido
 
-- **Narração**: `// incrementa o contador` acima de `contador++`;
-  `// valida o input` acima da validação; `// retorna o resultado`.
-- **Repetição de nome ou tipo**: `// nome do usuário` em `userName string`.
+- **Narração de linha ou de bloco**: `// increment the counter` acima de
+  `counter++`; `// validate the input` acima do bloco de validação;
+  `// return the result`. Narrar o bloco é narrar — a proibição não é só
+  linha a linha.
+- **Repetição de nome ou tipo**: `// user name` em `userName string`.
 - **Cabeçalho decorativo de seção** dentro de função (`// --- validação ---`).
   Se a função precisa de capítulos, ela precisa ser dividida — e o nome de
   cada parte comenta melhor que o cabeçalho.
@@ -68,33 +74,46 @@ uma referência curta.
   desacordo significam que um dos dois está errado; corrija na hora, nunca
   entregue os dois.
 
-## Densidade
+## Orçamento verificável (não é "proporcional", é contável)
 
-Não há número mágico, mas há cheiro: função interna com comentário em mais de
-~1/4 das linhas quase certamente está narrando, e arquivo cuja documentação
-pública é menor que a narração interna inverteu as camadas. Não há linter
-pronto para teto de densidade (a regra `comments-density` do revive cobra
-densidade *mínima*, o oposto) — por isso densidade é julgamento de quem
-revisa o diff e métrica do eval, não achado mecânico. Cada comentário novo
-precisa responder "o que o leitor não saberia sem você?".
+"Comentário proporcional" sem número vira comentário demais — foi defeito
+observado em uso real, não hipótese. O orçamento:
+
+- **Godoc de símbolo exportado: 1–2 linhas** de contrato e como falha. Mais
+  que isso só quando houver garantia de concorrência, ownership ou ciclo de
+  vida que não caiba em duas linhas — e aí cada linha extra é contrato, não
+  contexto.
+- **Comentário interno novo: teto de 10% das linhas de código novas do
+  diff** (godoc fora da conta). Diff de 100 linhas de código admite até 10
+  linhas de comentário interno; a maioria dos diffs bons fica bem abaixo.
+  Estourar o teto não é proibido em absoluto — restrição externa longa e
+  documentada existe — mas exige justificativa declarada na entrega.
+- **Lista de justificativa na entrega:** cada comentário adicionado entra na
+  entrega com uma linha dizendo o que o leitor não saberia sem ele. O que
+  não se justifica em uma linha, apaga antes de entregar. Comentário que
+  ninguém consegue defender não sobrevive à própria lista.
+- Não há linter pronto para teto de densidade (a regra `comments-density`
+  do revive cobra densidade *mínima*, o oposto) — por isso a contagem é do
+  agente sobre o próprio diff, conferível por quem revisa, e métrica do
+  eval.
 
 ## Antes / depois
 
 Antes — narração em toda linha, contrato em nenhuma:
 
 ```go
-// ProcessData processa os dados
+// ProcessData processes the data
 func ProcessData(data []Item) []Item {
-    // cria a lista de resultados
+    // create the result list
     var result []Item
-    // percorre os itens
+    // iterate over the items
     for _, item := range data {
-        // se o item estiver ativo, adiciona ao resultado
+        // if the item is active, add it to the result
         if item.Active {
             result = append(result, item)
         }
     }
-    // retorna o resultado
+    // return the result
     return result
 }
 ```
@@ -102,8 +121,8 @@ func ProcessData(data []Item) []Item {
 Depois — nome diz o quê, doc diz o contrato, zero narração:
 
 ```go
-// ActiveItems retorna apenas os itens ativos, na ordem original.
-// Retorna nil se nenhum item estiver ativo.
+// ActiveItems returns only the active items, in the original order.
+// It returns nil when no item is active.
 func ActiveItems(items []Item) []Item {
     var active []Item
     for _, item := range items {

@@ -11,7 +11,7 @@ O núcleo agnóstico em `../../core/` foi escrito para ser compartilhado:
 - `core/grill.md` — entrevista de decisões com teto (5 perguntas, 0 em tarefa
   pequena, relentless só opt-in);
 - `core/spec.md` — spec mínima de uma página, aceitação como nomes de testes;
-- `core/comments.md` — comentários proporcionais em três camadas.
+- `core/comments.md` — comentários em três camadas com orçamento verificável.
 
 ## O que falta construir (quando for a vez)
 

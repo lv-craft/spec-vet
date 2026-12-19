@@ -65,10 +65,10 @@ configuração das faixas em runtime.
 
 **Aceitação (nomes de testes):**
 
-- `TestProgressiveDiscount_QuandoSubtotalAbaixoDaPrimeiraFaixa_RetornaZero`
-- `TestProgressiveDiscount_QuandoSubtotalNaSegundaFaixa_DescontaSoAParcela`
-- `TestProgressiveDiscount_QuandoFracaoDeCentavo_ArredondaMeioParaCima`
-- `TestProgressiveDiscount_QuandoSubtotalNegativo_RetornaErrNegativeSubtotal`
+- `TestProgressiveDiscount_WhenSubtotalBelowFirstBand_ReturnsZero`
+- `TestProgressiveDiscount_WhenSubtotalInSecondBand_DiscountsOnlyTheSlice`
+- `TestProgressiveDiscount_WhenFractionOfCent_RoundsHalfUp`
+- `TestProgressiveDiscount_WhenSubtotalNegative_ReturnsErrNegativeSubtotal`
 
 ## 4. Código
 
@@ -82,20 +82,20 @@ só) e nenhum comentário de narração.
 `go vet ./...` — sem achados. `go test -v ./...`:
 
 ```
-=== RUN   TestProgressiveDiscount_QuandoSubtotalAbaixoDaPrimeiraFaixa_RetornaZero
---- PASS: TestProgressiveDiscount_QuandoSubtotalAbaixoDaPrimeiraFaixa_RetornaZero (0.00s)
-=== RUN   TestProgressiveDiscount_QuandoSubtotalNaSegundaFaixa_DescontaSoAParcela
-=== RUN   TestProgressiveDiscount_QuandoSubtotalNaSegundaFaixa_DescontaSoAParcela/meio_da_faixa
-=== RUN   TestProgressiveDiscount_QuandoSubtotalNaSegundaFaixa_DescontaSoAParcela/limite_da_faixa
-=== RUN   TestProgressiveDiscount_QuandoSubtotalNaSegundaFaixa_DescontaSoAParcela/acima_da_faixa_soma_as_parcelas
---- PASS: TestProgressiveDiscount_QuandoSubtotalNaSegundaFaixa_DescontaSoAParcela (0.00s)
-    --- PASS: TestProgressiveDiscount_QuandoSubtotalNaSegundaFaixa_DescontaSoAParcela/meio_da_faixa (0.00s)
-    --- PASS: TestProgressiveDiscount_QuandoSubtotalNaSegundaFaixa_DescontaSoAParcela/limite_da_faixa (0.00s)
-    --- PASS: TestProgressiveDiscount_QuandoSubtotalNaSegundaFaixa_DescontaSoAParcela/acima_da_faixa_soma_as_parcelas (0.00s)
-=== RUN   TestProgressiveDiscount_QuandoFracaoDeCentavo_ArredondaMeioParaCima
---- PASS: TestProgressiveDiscount_QuandoFracaoDeCentavo_ArredondaMeioParaCima (0.00s)
-=== RUN   TestProgressiveDiscount_QuandoSubtotalNegativo_RetornaErrNegativeSubtotal
---- PASS: TestProgressiveDiscount_QuandoSubtotalNegativo_RetornaErrNegativeSubtotal (0.00s)
+=== RUN   TestProgressiveDiscount_WhenSubtotalBelowFirstBand_ReturnsZero
+--- PASS: TestProgressiveDiscount_WhenSubtotalBelowFirstBand_ReturnsZero (0.00s)
+=== RUN   TestProgressiveDiscount_WhenSubtotalInSecondBand_DiscountsOnlyTheSlice
+=== RUN   TestProgressiveDiscount_WhenSubtotalInSecondBand_DiscountsOnlyTheSlice/middle_of_band
+=== RUN   TestProgressiveDiscount_WhenSubtotalInSecondBand_DiscountsOnlyTheSlice/band_limit
+=== RUN   TestProgressiveDiscount_WhenSubtotalInSecondBand_DiscountsOnlyTheSlice/above_band_sums_slices
+--- PASS: TestProgressiveDiscount_WhenSubtotalInSecondBand_DiscountsOnlyTheSlice (0.00s)
+    --- PASS: TestProgressiveDiscount_WhenSubtotalInSecondBand_DiscountsOnlyTheSlice/middle_of_band (0.00s)
+    --- PASS: TestProgressiveDiscount_WhenSubtotalInSecondBand_DiscountsOnlyTheSlice/band_limit (0.00s)
+    --- PASS: TestProgressiveDiscount_WhenSubtotalInSecondBand_DiscountsOnlyTheSlice/above_band_sums_slices (0.00s)
+=== RUN   TestProgressiveDiscount_WhenFractionOfCent_RoundsHalfUp
+--- PASS: TestProgressiveDiscount_WhenFractionOfCent_RoundsHalfUp (0.00s)
+=== RUN   TestProgressiveDiscount_WhenSubtotalNegative_ReturnsErrNegativeSubtotal
+--- PASS: TestProgressiveDiscount_WhenSubtotalNegative_ReturnsErrNegativeSubtotal (0.00s)
 PASS
 ok  	specvet/examples/smoketest	0.004s
 ```

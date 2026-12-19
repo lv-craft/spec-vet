@@ -3,10 +3,12 @@
 Cards curtos, lidos sob demanda. Teste é o contrato executável da spec: nome
 de teste é critério de aceitação, não enfeite.
 
-## GO-TEST-01 — Nome do teste é a aceitação: `TestX_QuandoY_RetornaZ`
+## GO-TEST-01 — Nome do teste é a aceitação: `TestX_WhenY_ReturnsZ`
 
 **Regra:** cada critério da spec vira um teste (ou subteste) com nome que diz
-cenário e resultado esperado: `TestCharge_QuandoCartaoRecusado_RetornaErrCardDeclined`.
+cenário e resultado esperado: `TestCharge_WhenCardDeclined_ReturnsErrCardDeclined`.
+Nome de teste e de subteste em inglês, como todo identificador (GO-NAME-07),
+salvo convenção consistente do repositório.
 Nome que não diz o esperado (`TestCharge2`, `TestChargeWorks`) não é
 aceitação.
 **Porquê:** quando o teste falha no CI meses depois, o nome é a primeira
@@ -26,7 +28,7 @@ do teste.
 
 ```go
 tests := []struct{ name string; amount Money; wantErr error }{
-    {name: "valor zero", amount: 0, wantErr: ErrInvalidAmount},
+    {name: "zero amount", amount: 0, wantErr: ErrInvalidAmount},
 }
 for _, tt := range tests { t.Run(tt.name, func(t *testing.T) { /* … */ }) }
 ```
