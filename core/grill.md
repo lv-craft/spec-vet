@@ -1,117 +1,72 @@
-# Grill capado — entrevista de decisões com teto
+# Grill capado — exceção, não padrão; proibido fabricar requisito
 
-Núcleo agnóstico de linguagem do spec-vet. A skill de cada linguagem
-(hoje `skills/spec-vet/SKILL.md`, a skill Go) define *quais* decisões valem pergunta naquela
-linguagem; este arquivo define *como* perguntar.
+Núcleo agnóstico de linguagem do spec-vet. A skill de cada linguagem define
+*quais* decisões valem pergunta; este arquivo define *como* perguntar — e,
+principalmente, quando **não** perguntar.
 
-> **Crédito.** A ideia de entrevistar o plano como uma árvore de decisões —
-> perguntar só o que já pode ser perguntado, sempre com uma recomendação
-> anexada, separando fato de decisão — é inspirada nas skills `grilling` e
+> **Crédito.** Entrevistar o plano como árvore de decisões, com recomendação
+> anexada e fato separado de decisão, é inspirado nas skills `grilling` e
 > `grill-with-docs` de [Matt Pocock](https://github.com/mattpocock/skills)
-> (MIT). O texto aqui é próprio e a adaptação é deliberada: a entrevista
-> original é propositalmente sem teto ("relentless"); a do spec-vet tem teto
-> duro, porque entrevista longa custa token e atenção do usuário — exatamente
-> o que esta skill promete economizar.
+> (MIT). A adaptação é deliberada: a entrevista original é sem teto
+> ("relentless"); aqui fast lane é o padrão e o grill tem teto duro.
 
 ## Princípio
 
-Pergunta boa é a que evita retrabalho caro. Se a resposta errada se corrige
-num PR pequeno sem quebrar consumidor, ela não merece pergunta: vira default
-idiomático silencioso. Só entra no grill decisão que é **cara de reverter** ou
-que **muda contrato** (assinatura pública, semântica de erro, cancelamento,
-persistência, idempotência, compatibilidade).
+**Fast lane é o padrão** (0 perguntas, sem spec): tudo que não cria/muda
+contrato público nem decisão cara de reverter. Grill só se as duas condições
+valem: (a) a resposta muda assinatura pública, semântica de erro,
+persistência/idempotência ou concorrência; **e** (b) chutar errado quebra
+consumidor ou exige migração. Na dúvida, fast: o reversível se corrige no
+review, e cerimônia maior que o diff é defeito da skill, não do usuário.
 
-## Tetos por porte da tarefa
+## Tetos (teto não é meta)
 
 | Porte | Perguntas | Quando |
 |---|---|---|
-| Pequena / fast lane | **0** | Bugfix com reprodução, refactor sem mudança de comportamento, mudança interna reversível, spike descartável. |
-| Normal | **≤ 5 no total, ≤ 2 rodadas** | Feature ou alteração com alguma decisão de contrato. |
-| Arquitetural / API pública | 9–12, **só com opt-in explícito** | O usuário pede "grilling completo" (o modo relentless). Nunca é o padrão. |
+| Fast lane (padrão) | **0** | Sem contrato novo nem decisão cara de reverter. |
+| Normal | **≤ 5, esperado 0–2** | Há decisão de contrato de verdade. |
+| Arquitetural/API pública | 9–12, só com opt-in | Usuário pede "grilling completo". |
 
-Teto atingido **não bloqueia**: registre no máximo 3 premissas assumidas, em
-bullets curtos, e prossiga. Premissa registrada é revisável; pergunta infinita
-não é.
+A lista de temas perguntáveis é checklist de risco, não menu a percorrer.
+Grill de 1 pergunta é completo se só há uma decisão cara. Teto atingido com
+decisão cara ainda aberta: **pare e pergunte** — não assuma justamente o que
+o grill protege. Premissa assumida (≤3) só para o reversível.
 
-## Fatos não são perguntas
+## Não fabricar requisito
 
-Antes de perguntar qualquer coisa, busque no repositório: versão da linguagem,
-layout, convenções de erro/log/teste, glossário, spec existente, config de
-lint. Fato que o código responde e vira pergunta é desperdício duplo — de
-token e da paciência de quem responde. Pergunte apenas **decisões**: aquilo
-que o repositório não pode responder porque ainda não foi decidido.
+Cursor, clamp, limite, sentinel, idempotência, ordenação configurável, página
+vazia vs. erro: nada disso nasce da entrevista. Só entra se o pedido ou o
+repositório já têm — ou se vira pergunta explícita com o custo dito.
+**Recomendação anexada é a opção mais simples e reversível** que resolve
+(offset antes de cursor, erro do repo antes de sentinel novo), não a mais
+completa em abstrato: quem aceita tudo sem ler recebe o sistema menor, não o
+maior. Aceitação/teste também não inventa contrato que o pedido não tinha.
 
-## Formato
+## Fatos não são perguntas; formato
 
-Uma linha por pergunta, recomendação sempre anexada, formulada para um "sim"
-aceitar:
+Busque no repositório antes: versão, layout, convenções (inclusive paginação
+e erro existentes), glossário, spec, lint. Padrão existente é o default de
+toda decisão reversível. Formato de uma linha, recomendação simples anexada:
+`Q1. <pergunta> → recomendo: <opção simples>`. "Sim" aceita; "decide você" é
+válido; 3 aceites seguidos sem discussão encerram o grill. Nunca pergunte o
+que você vai ignorar, nem o que se mede (benchmark) ou se prototipa
+(assinatura compilável de 5 linhas). Saída é decisão registrada em ≤3 linhas
+na spec/entrega, nunca transcrição.
 
-```
-Q1. Erro de validação vira sentinel exportado ou tipo com campos? → recomendo: sentinel + wrap com contexto; tipo só se o chamador precisar reagir a campos.
-Q2. A operação precisa ser idempotente em retry? → recomendo: sim, chave de idempotência no request.
-```
+## Glossário preguiçoso (com idioma resolvido)
 
-Regras do formato:
-
-- **Recomendação é o default idiomático**, não uma opinião solta: quem aceita
-  tudo sem ler ainda recebe o comportamento padrão sensato.
-- **"Decide você" é resposta válida**, sem penalidade nem insistência. Registre
-  a decisão tomada e siga.
-- **Antídoto contra passividade:** se o usuário aceitar 3 recomendações
-  seguidas sem discutir, encurte — assuma os defaults restantes como premissas
-  e encerre o grill. Entrevista em que ninguém discorda de nada não está
-  extraindo decisão nenhuma.
-- **Rodadas, não pingue-pongue:** agrupe as perguntas cuja resposta não
-  depende de outra resposta pendente (a "fronteira" da árvore de decisões).
-  A segunda rodada só existe se a primeira abriu decisão nova de verdade.
-- **Nunca pergunte o que você vai ignorar.** Se a resposta não muda a spec nem
-  o código, a pergunta é cerimônia.
-
-## Saída do grill
-
-A saída é **decisão registrada na spec** (e o que ficou fora de escopo), nunca
-transcrição da conversa. Transcrição é token morto: ninguém relê, e ela apodrece
-junto com o contexto. Cada resposta vira uma linha de decisão; cada premissa
-assumida vira um bullet marcado como premissa.
-
-## O que não se resolve perguntando
-
-Alguma dúvida não é decisão, é desconhecimento — e conversa não resolve:
-
-- **Performance:** meça (benchmark, profile). Não pergunte "precisa ser rápido?"
-  sem número; proponha o orçamento e meça contra ele.
-- **Forma de API:** esboce a assinatura compilável e mostre o uso. Um esboço de
-  5 linhas decide mais que 3 perguntas abstratas.
-- **Comportamento de dependência externa:** leia a documentação ou rode um
-  spike descartável.
-
-Nesses casos, prototipe primeiro e volte ao grill só com o que restar de
-decisão.
-
-## Glossário preguiçoso
-
-Crie `GLOSSARY.md` **só** se houver termo de domínio repetido ou conflito real
-de nomes no projeto. Formato mínimo, uma linha por termo:
+`GLOSSARY.md` só com termo recorrente ou conflito real. O glossário pode ser
+no idioma do time, mas registra o identificador **no idioma do código**:
 
 ```markdown
-- **Fatura** — documento de cobrança emitido após o fechamento do ciclo. _Avoid_: nota, boleto, invoice.
+- **Fatura** → `Invoice` — documento de cobrança após o fechamento. _Avoid_: nota, boleto.
 ```
 
-O termo canônico do glossário é o nome usado no código; sinônimo da lista
-`_Avoid_:` não entra em identificador novo. Em repositório pequeno, uma seção
-curta no arquivo de instruções do projeto cumpre o mesmo papel — não crie
-arquivo novo por reflexo.
+Quem entra no código é `Invoice`; termo do glossário não autoriza
+identificador em português em repo inglês, nem vice-versa.
 
 ## ADR com gate triplo
 
-Registre um ADR (Architecture Decision Record) em `docs/adr/` **só** quando as
-três condições valerem ao mesmo tempo:
-
-1. a decisão é **difícil de reverter**;
-2. ela seria **surpreendente** para quem ler o código sem contexto;
-3. houve **trade-off real** — uma alternativa razoável foi rejeitada.
-
-Template de três frases: contexto, decisão, consequência. É o ADR que guarda o
-"porquê estrutural" — para esse porquê não precisar morar em comentário de
-código (veja `comments.md`). Fora do gate, a decisão vive na spec da tarefa e
-morre com ela, sem custo de manutenção.
+Só quando difícil de reverter **e** surpreendente sem contexto **e** trade-off
+real: três frases (contexto, decisão, consequência) em `docs/adr/`. Fora do
+gate, a decisão vive na spec curta e morre com ela.
