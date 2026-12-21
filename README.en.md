@@ -4,12 +4,12 @@ An agent skill that interviews before coding, writes a minimal reviewable spec,
 and only then generates Go code — with domain names, proportionate comments,
 and a public eval to measure whether any of this actually helps.
 
-> **Status: v0.1.1 (real-use fix).** Two defects the maintainer hit using
+> **Status: v0.2.0.** Two defects the maintainer hit using
 > v0.1.0 — too many comments even with the skill, and code generated in
 > Portuguese by imitating the instructions — became hard rules: identifiers
 > and comments in English by default (Portuguese only at the user-facing
 > edge or where the repo already uses it) and a countable comment budget
-> (1–2 line godoc, internal comments under 10% of new lines, justification
+> (1-line godoc, total comment budget measured by script: 2 + 2/file + 8%, no justification
 > list on delivery). The eval protocol is
 > already in this repository, but no results have been measured or published.
 > Any number this project shows in the future will come with the raw data and
@@ -144,7 +144,7 @@ gh skill install lv-craft/spec-vet spec-vet --agent claude-code --scope project
 
 `--agent` picks the agent, `--scope project|user` chooses between the
 project and your user, and `--pin <tag-or-commit>` pins a version (e.g.
-`--pin v0.1.1`) instead of following the default branch.
+`--pin v0.2.0`) instead of following the default branch.
 
 ### 3. Claude Code plugin
 

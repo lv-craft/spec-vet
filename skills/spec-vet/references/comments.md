@@ -1,78 +1,79 @@
-# Referência Go — comentários e godoc
+# Referência Go — comentários e godoc (orçamento total)
 
-Cards curtos, lidos sob demanda. A política completa de três camadas está em
-o núcleo do spec-vet (`core/comments.md` na raiz do repositório);
-aqui ficam só as regras específicas de Go — o resumo das três camadas
-está no corpo da skill, então este arquivo se sustenta sozinho.
+Leia quando o orçamento estourou ou há godoc de API pública em revisão.
+A regra completa está no corpo da skill (§4–§5); aqui fica o detalhe.
 
-## GO-DOC-01 — Godoc de símbolo exportado começa com o nome e descreve contrato
+## GO-DOC-01 — Godoc: 1 linha, só o que a assinatura não diz
 
-**Regra:** `// Charge debita…`, começando pelo nome do símbolo, dizendo
-garantia, pré-condição e como falha (quais erros). Não descreva a
-implementação: ela muda sem avisar o leitor da documentação.
-**Porquê:** godoc é a página pública do pacote (pkg.go.dev); comentário que
-não começa com o nome quebra a convenção que ferramentas e leitores esperam,
-e contrato é o que o chamador precisa para usar sem abrir o fonte.
-
-```go
-// ActiveItems returns only the active items, in the original order.
-// It returns nil when no item is active.
-func ActiveItems(items []Item) []Item
-```
-
-**Fonte:** [Effective Go](https://go.dev/doc/effective_go), § Commentary; [Google Go Style Guide — Decisions](https://google.github.io/styleguide/go/decisions.html), § Comments.
-
-## GO-DOC-02 — Comentário de pacote: um por pacote, no arquivo principal
-
-**Regra:** pacote público tem `// Package invoice …` uma única vez, dizendo o
-que o pacote oferece e, se houver, um exemplo mínimo de uso. Pacote interno
-pequeno e óbvio dispensa — cerimônia sem leitor é custo.
-**Porquê:** é a primeira coisa que quem avalia a dependência lê; duplicado em
-vários arquivos, diverge em silêncio (o linter `godoclint` pega duplicação e
-formato).
-
-**Fonte:** [Effective Go](https://go.dev/doc/effective_go), § Commentary; linter `godoclint` na config do spec-vet.
-
-## GO-DOC-03 — Interno só porquê; narração é proibida
-
-**Regra:** dentro da função, comente só porquê não óbvio: razão da escolha,
-restrição externa, invariante ou surpresa deliberada. Narração de linha
-**e de bloco** não entra (`// validate the input` acima do bloco de
-validação é narração), nem cabeçalho decorativo de seção ou código
-comentado. TODO só com dono/contexto/acompanhamento. Comentário e godoc em
-inglês, salvo convenção consistente do repositório (ver GO-NAME-07).
-**Porquê:** narração envelhece na primeira edição e treina o leitor a ignorar
-comentário — inclusive o que avisa de verdade. Não há linter de teto de
-densidade (o `comments-density` do revive cobra mínimo); quem pega narração
-é a revisão do diff.
-
-**Fonte:** política do spec-vet (núcleo, camadas 2 e 3).
-
-## GO-DOC-04 — `Deprecated:` no formato que a ferramenta entende
-
-**Regra:** símbolo obsoleto ganha parágrafo começando com `Deprecated:`,
-dizendo o substituto e, se souber, quando some. Sem substituto indicado,
-deprecação é só um aviso de que algo vai quebrar.
-**Porquê:** `go vet`/editores reconhecem o formato exato e avisam quem usa;
-texto livre ("não use mais") é invisível para a ferramenta.
+**Regra:** símbolo exportado não-trivial tem godoc de **1 linha**, começando
+pelo nome, dizendo garantia ou como falha — o que o chamador não infere da
+assinatura. Segunda linha só para sentinel (quando ocorre + o que não
+aconteceu), concorrência/ownership ou zero-value não óbvio. Não descreva
+implementação nem repita parâmetros.
+**Porquê:** godoc de 2 linhas por símbolo, em código em camadas onde quase
+tudo é exportado, vira um terço do arquivo — foi assim que o teto antigo
+(interno <10%, godoc fora da conta) aprovava diff com ~25–38% de comentário.
 
 ```go
-// Deprecated: use ChargeWithCard. It will be removed in v2.
-func Charge(card Card, amount Money) (Receipt, error)
+// Reserve deducts units, or returns ErrInsufficientStock deducting nothing.
+func (inv *Inventory) Reserve(productID string, units int) error
 ```
+
+**Fonte:** [Effective Go](https://go.dev/doc/effective_go), § Commentary.
+
+## GO-DOC-02 — Símbolo trivial não ganha godoc: desexporte ou omita
+
+**Regra:** `Name()`, construtor óbvio (`NewX` que só monta a struct), campo
+óbvio e getter não têm godoc que acrescente contrato. Primeira saída:
+**desexportar** (só um pacote usa → não é API). Segunda: omitir, se o lint do
+repo permite. Se arquitetura/lint força exportar e documentar, 1 linha curta
+— e ela entra no orçamento, para o custo de exportar ficar visível.
+**Porquê:** "todo exportado documentado" + "doc que repete o nome é ruído"
+eram regras contraditórias e o linter decidia pela mais verbosa. A saída não
+é documentar o óbvio: é exportar menos.
+
+## GO-DOC-03 — Interno: zero é o padrão
+
+**Regra:** comentário interno só para restrição externa com fonte, invariante
+invisível ou surpresa deliberada. Narração de linha **e de bloco**, repetição
+de nome/tipo, cabeçalho decorativo, código comentado: proibidos. TODO só com
+dono/contexto. Comentário em inglês, salvo convenção consistente do repo.
+Teste antes de escrever: "um leitor competente, olhando só o código,
+erraria sem isto?" Se não erraria, apague — ou renomeie até dispensar.
+**Porquê:** narração envelhece e treina o leitor a ignorar comentário,
+inclusive o que avisa de verdade. Desigualdade é o sinal de código humano:
+trecho difícil comentado, resto pelado.
+
+## GO-DOC-04 — Orçamento TOTAL medido por script (godoc dentro)
+
+**Regra:** no diff, comentários novos totais (godoc + interno + pacote +
+campo) **≤ 2 + 2/arquivo + 8% das linhas de código novas**; internos **≤ max(1, 2%)**.
+Meça, não estime:
+
+```sh
+git diff -U0 <base> -- '*.go' | sh scripts/comment-budget.sh
+# comments=3 internal~1 code=120 budget=13 internal_budget=2
+```
+
+Definições (as do script, para a regra não ser opinião): só linhas
+adicionadas em `.go` fora de `_test.go`; linha só-comentário e trailing `//`
+contam 1 cada; código é linha adicionada não-branca e não-só-comentário,
+exceto fechamento sozinho (`}`/`)`/`]`). Teste fica fora dos dois lados —
+tabela gorda não compra comentário em produção. Estourar **não** se resolve
+com justificativa: apaga, desexporta ou inline até caber. Única exceção:
+restrição externa longa citada com fonte no próprio comentário. Teto não é
+meta: diff bom costuma ficar em metade dele.
+**Porquê:** a v0.1.1 media só interno (<10%) sem instrumento e sem reportar o
+número; o excesso migrou para o godoc, fora da conta, e o denominador
+proporcional premiava código verboso. Allowance fixa protege diff pequeno de
+API; taxa marginal de 8% faz inflar código quase não comprar comentário.
+
+## GO-DOC-05 — Pacote e Deprecated, sem cerimônia
+
+**Regra:** `// Package x …` uma vez, só em pacote público ou não óbvio;
+pacote interno pequeno dispensa. `Deprecated:` no formato da ferramenta, com
+substituto, quando houver deprecação de verdade.
+**Porquê:** comentário de pacote duplicado diverge; `Deprecated:` em texto
+livre é invisível para `go vet`/editores.
 
 **Fonte:** [Go doc comments](https://go.dev/doc/comment), § Deprecated.
-
-## GO-DOC-05 — Orçamento contável e lista de justificativa na entrega
-
-**Regra:** godoc de exportado tem 1–2 linhas (contrato + como falha; linha
-extra só para garantia de concorrência/ownership). Comentário interno novo
-fica abaixo de **10% das linhas de código novas do diff** (godoc fora da
-conta); estourar exige justificativa declarada. Na entrega, liste cada
-comentário adicionado com uma linha de justificativa — o que não se
-justifica em uma linha, apaga antes de entregar.
-**Porquê:** "proporcional" sem número produziu comentário demais em uso real
-(defeito reportado pelo mantenedor). Teto contável e lista de justificativa
-transformam gosto em conferência: quem revisa conta e lê as defesas.
-
-**Fonte:** política do spec-vet (núcleo, orçamento verificável).

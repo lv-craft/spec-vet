@@ -108,8 +108,9 @@ linters:
         - name: duplicated-imports
         - name: use-any # any em vez de interface{} em código novo
         # comments-density NÃO entra: no revive ela cobra densidade MÍNIMA
-        # de comentários, o oposto do que a política quer. Teto de narração
-        # não tem linter pronto; é revisão do diff + métrica do eval.
+        # O teto total (godoc dentro: <= 2 + 2/arquivo + 8% do código novo) é medido
+        # por skills/spec-vet/scripts/comment-budget.sh sobre o diff;
+        # linter de arquivo não enxerga diff, então não é trabalho dele.
 
     varnamelen:
       # Nome de 1–2 letras só em escopo curto (max-distance linhas).
@@ -186,6 +187,15 @@ linters:
   exclusions:
     generated: lax # código gerado não é revisado à mão; não cobre achado nele
     rules:
+      # Pacote internal/: exportado só atravessa pacote do próprio módulo,
+      # não é API pública. Godoc de trivial (Name(), campo óbvio) aqui vira
+      # doc que repete o nome — e conta no orçamento total. Descomente se
+      # o seu internal/ não é biblioteca:
+      # - path: internal/
+      #   linters: [godoclint]
+      # revive/exported continua ligado (stuttering segue cobrado); se ele
+      # forçar godoc de trivial, a saída é desexportar ou 1 linha curta
+      # contada no orçamento — não desligar a regra.
       # Em teste, nome curto de tabela (tt, tc) e fmt.Print de diagnóstico
       # são aceitáveis, e godoc em TestX é redundante — o nome do teste já
       # é a aceitação (GO-TEST-01). O resto das regras continua valendo.
@@ -243,5 +253,5 @@ formatters:
 # - fatcontext: sobrepõe contextcheck com mais falso positivo em loop com
 #   ctx derivado legítimo.
 # - revive/comments-density: cobra densidade mínima de comentários, o
-#   oposto da política proporcional; teto de narração é revisão + eval.
+#   oposto do teto total medido em scripts/comment-budget.sh (diff).
 # ---------------------------------------------------------------------------

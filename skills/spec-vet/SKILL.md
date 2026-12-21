@@ -1,199 +1,198 @@
 ---
 name: spec-vet
-description: "Escreve, corrige e revisa código Go com entrevista curta de decisões (grill com teto de 5 perguntas; 0 em tarefa pequena), spec mínima de uma página com aceitação como nomes de testes, nomes de domínio anti-genéricos em inglês, orçamento de comentários verificável e check mecânico (go vet, testes, golangci-lint). Use ao implementar, corrigir ou refatorar código Go, criar feature, endpoint ou handler, quando pedirem spec, grill, entrevista ou SDD antes de programar, review de diff, ou melhorar a qualidade de código gerado por IA — mesmo sem citar esta skill. Writes and reviews Go code with a capped decision interview and a one-page spec. Não use para outras linguagens."
+description: "Escreve, corrige e revisa código Go com o menor diff que resolve: fast lane por padrão (0 perguntas, sem spec), grill só para decisão de contrato cara de reverter (teto de 5; o esperado é 0–2), spec curta só quando há contrato novo, nomes de domínio em inglês sem repetir contexto, orçamento TOTAL de comentários (godoc incluído) medido por script no diff e check mecânico (go vet, testes, golangci-lint). Use ao implementar, corrigir ou refatorar código Go, criar feature/endpoint/handler, quando pedirem spec, grill, entrevista ou SDD, review de diff, ou melhorar código gerado por IA verboso/comentado demais. Não use para outras linguagens."
 license: MIT
 compatibility: "Requer Go 1.22+ para compilar e testar; golangci-lint v2 é opcional e só alimenta o check mecânico (sem ele, o fluxo degrada para go vet + testes)."
 metadata:
-  version: "0.1.1"
+  version: "0.2.0"
   project: "spec-vet"
 ---
 
 # spec-vet — Go
 
-Entreviste pouco, especifique numa página, escreva Go idiomático com nomes de
-domínio em inglês e poucos comentários justificáveis, prove com teste e lint. A meta é diff que
-um sênior aprovaria sem pedir mudança — sem cerimônia que custe mais que o
-retrabalho que ela evita.
+Objetivo, nesta ordem: **(1) o menor diff que resolve, (2) nomes que dispensam
+comentário, (3) comentário raro.** Cerimônia (grill, spec, relatório) é custo:
+só entra se evitar retrabalho maior que ela. Orçamento calibrado para código
+de aplicação; biblioteca pública segue a convenção do próprio repo.
 
-**Precedência quando houver conflito:** convenção do repositório > padrão do
-time > esta skill > Uber/Google Go Style Guide > Effective Go > Clean Code
-(adaptado ao idioma Go, nunca literal — getter/setter e classe utilitária não
-são Go). Regra desta skill que contradiz o repositório perde, e a divergência
-é declarada na entrega, não aplicada em silêncio.
+**Precedência:** convenção do repositório > padrão do time > esta skill >
+Uber/Google Go Style Guide > Effective Go. Regra da skill que contradiz o
+repositório perde **em silêncio** — sem pedido de desculpas na entrega.
+Declare divergência só quando ela muda comportamento visível ao revisor.
 
-## Fluxo
+## 0. Triagem — fast lane é o padrão, cerimônia é a exceção
 
-### 0. Triagem — o porte decide a cerimônia
+- **Fast lane (padrão; 0 perguntas, sem spec):** tudo que não cria nem muda
+  contrato público nem decisão cara de reverter — bugfix, refactor, feature
+  interna, endpoint que segue padrão existente do repo. Não declare que pulou;
+  pular é o normal. O contrato é o teste.
+- **Grill + spec curta:** só se houver decisão que, errada, quebra consumidor,
+  exige migração ou congela API pública. Na dúvida entre fast e normal, fast:
+  decisão reversível se corrige no review.
+- **Arquitetural/API pública:** grill estendido (9–12) só com pedido explícito
+  de "grilling completo".
 
-- **Fast lane (0 perguntas, sem spec):** bugfix com reprodução em teste,
-  refactor sem mudança de comportamento, mudança interna reversível, spike
-  descartável, diff revisável de uma sentada. Declare em voz alta:
-  "pulando grill e spec: <motivo>". O contrato é o teste que falha antes e
-  passa depois.
-- **Normal:** grill capado (≤5 perguntas) + spec mínima.
-- **Arquitetural/API pública:** grill estendido (9–12) só se o usuário pedir
-  "grilling completo". Relentless nunca é padrão.
+Regra de bolso anti-cerimônia: **se a spec ficaria maior que o diff, não há
+spec. Se a entrega ficaria maior que o diff, encurte a entrega.**
 
-### 1. Inspect — fatos vêm do repositório, nunca de pergunta
+## 1. Inspect — fatos vêm do repositório, nunca de pergunta
 
-Antes de perguntar ou escrever, levante em uma passada curta: versão do Go
-(`go.mod`), layout e fronteiras de pacote, idioma vigente dos identificadores/
-comentários, convenções vigentes de erro/log/teste, `.golangci.yml` existente, `GLOSSARY.md`, artefato de SDD já usado
-(Spec Kit/OpenSpec/Kiro) e o código vizinho ao ponto de mudança. Fato que o
-repositório responde não vira pergunta nem premissa.
+Uma passada curta: versão do Go, layout, idioma, convenções, `.golangci.yml`,
+código vizinho. Fato que o repo responde não vira pergunta. Padrão existente
+é o default de qualquer decisão reversível.
 
-### 2. Grill capado — só decisão cara de reverter
+## 2. Grill — teto 5, esperado 0–2, proibido fabricar requisito
 
-Resumo operacional (autossuficiente; o núcleo agnóstico do repositório
-spec-vet aprofunda, mas não é pré-requisito):
+- Pergunte só se **as duas** condições valem: (a) a resposta muda assinatura,
+  semântica de erro, persistência/idempotência ou concorrência; **e** (b) chutar
+  errado quebra consumidor ou exige migração. Assinatura interna, nome,
+  helper, generics vs. interface em código interno: default silencioso.
+- A lista de temas (erro, `ctx`, goroutine, interface, persistência, hot path)
+  é checklist de risco, **não menu**: teto é teto, não meta. Grill de 1
+  pergunta é grill completo se só há uma decisão cara.
+- **Não invente requisito:** cursor, clamp, limite, sentinel, idempotência só
+  entram se o pedido ou o repo já os têm, ou como pergunta com o custo dito.
+  Recomendação é sempre a **opção mais simples e reversível**.
+- Formato: `Q1. <pergunta> → recomendo: <opção simples>`. "Sim" aceita;
+  "decide você" é válido. 3 aceites seguidos sem discussão: encerre.
+- Teto atingido com decisão cara ainda aberta: **pare e pergunte** — não
+  assuma justamente a decisão que o grill existe para proteger. Premissa
+  assumida (≤3) só para o reversível.
 
-- Teto: **≤5 perguntas no total, ≤2 rodadas** (0 na fast lane).
-- Só pergunta o que muda contrato ou é caro de reverter: assinatura pública/
-  compatibilidade, semântica de erro (sentinel vs. tipo, wrap ou não),
-  `context`/cancelamento/timeout, dono de goroutine/canal, interface no
-  consumidor vs. tipo concreto, generics vs. interface, persistência/
-  transação/idempotência, hot path com orçamento de alocação. O resto é
-  default idiomático silencioso.
-- Formato de uma linha, recomendação anexada: `Q1. <pergunta> → recomendo:
-  <default idiomático>`. "Sim" aceita; "decide você" é resposta válida.
-- Usuário aceitou 3 recomendações seguidas sem discutir? Encurte: assuma os
-  defaults restantes. Teto atingido não bloqueia: registre ≤3 premissas e
-  prossiga.
-- Dúvida de performance se resolve com benchmark; de forma de API, com esboço
-  de assinatura compilável. Não entreviste o que se mede ou se prototipa.
-- Saída do grill é decisão na spec — nunca transcrição da conversa.
+## 3. Spec curta — só com contrato novo, ≤15 linhas
 
-### 3. Spec mínima — ≤1 página, aceitação executável
+Só com grill ou API pública nova: assinaturas, erros distinguíveis, fora de
+escopo (1–3 bullets), aceitação como nomes de testes (**≤3 principais**).
+Sem seção vazia nem descrição de implementação. Não anexe a spec à entrega.
 
-Conteúdo: contrato público
-(assinaturas Go), semântica de erro, concorrência/ciclo de vida, invariantes
-e limites, **fora de escopo explícito** e **aceitação como nomes de testes**
-(`TestCharge_WhenCardDeclined_ReturnsErrCardDeclined`). Se o projeto já
-usa Spec Kit/OpenSpec/Kiro, escreva no artefato dele; não crie arquivo
-concorrente. Mostre a spec ao usuário antes do código quando houver decisão
-de contrato; em tarefa normal sem decisão nova, siga e anexe à entrega.
+## 4. Código — simplicidade primeiro, invariantes depois
 
-### 4. Código — invariantes Go
+**Força de deleção (vale mais que qualquer card):**
 
-- **Erros:** trate uma vez (log **ou** return); wrap com `%w` + contexto que
-  acrescenta dado; sentinel para identidade, tipo para dados, comparação via
-  `errors.Is/As`; mensagem minúscula sem pontuação; sem `panic` em lib.
-  (`references/errors.md`)
-- **Contexto e concorrência:** `ctx` primeiro parâmetro, nunca em struct,
-  nunca `Background()` no meio da pilha; toda goroutine tem dono e saída;
-  quem escreve no canal fecha; timeout mora na borda. (`references/concurrency.md`)
-- **Interfaces:** pequena e no consumidor; aceite interface, retorne concreto;
-  nada de interface prematura com uma implementação só. (`references/interfaces.md`)
-- **Tipos e valores:** zero value útil quando possível; ponteiro só para
-  mutação, identidade ou struct grande; `nil` vs. vazio é decisão consciente
-  (slice `nil` serializa `null`, vazio serializa `[]`); generics só quando o
-  parâmetro de tipo é real, não para imitar template de outra linguagem.
-- **Pacotes:** nome curto de domínio; `util`/`common`/`helpers` proibidos;
-  dependência aponta para dentro (domínio não importa infraestrutura) quando
-  o repositório já segue essa fronteira — não imponha arquitetura que o
-  projeto não tem.
+- Antes de entregar, faça a **passada de deleção** sobre o próprio diff:
+  tente apagar cada comentário, helper, interface, camada, sentinel, wrap,
+  arquivo e símbolo exportado novo. O que o teste não sente falta, sai.
+  Inline helper de um uso só; desexporte símbolo que só um pacote usa
+  (exportar custa godoc e congela API).
+- **Nada nasce sem chamador hoje:** sem interface para uma implementação
+  (fake de teste **não** justifica interface — teste o comportamento pela
+  borda real ou pelo tipo concreto), sem camada/port novo se o repo não tem
+  a fronteira, sem sentinel se nenhum chamador faz `errors.Is` nele hoje,
+  sem generics sem segundo tipo real, sem arquivo novo se cabe no vizinho.
+- Wrap de erro **uma vez**, onde há contexto novo; repasse retorna `err` puro.
+- Inflar o código para caber mais comentário no orçamento é defeito, não
+  estratégia (ver §5: a taxa marginal é baixa de propósito).
 
-**Idioma do código — regra dura, sem exceção silenciosa:** identificadores,
-nomes de pacote e de arquivo, nomes de teste/subteste, comentários e godoc
-são escritos **em inglês por padrão**; repositório novo nasce em inglês. O
-idioma da conversa com o usuário e o idioma desta skill **não** são o idioma
-do código — não imite o português das instruções. Português só entra onde o
-repositório já o usa de forma consistente (convenção vigente vence, declarada
-na entrega) ou na borda voltada ao usuário final: texto de UI, mensagem de
-bot, contrato de API já publicado, schema já aplicado. Misturar idiomas no
-mesmo pacote é defeito, não estilo.
+**Invariantes Go** (detalhe nas references, só quando o tema aparece):
+erros tratados uma vez (log **ou** return), `%w` com contexto novo, sentinel
+para identidade/tipo para dados, mensagem minúscula; `ctx` primeiro parâmetro,
+nunca em struct nem `Background()` no meio; toda goroutine com dono e saída;
+interface pequena no consumidor **quando ela já se justifica** (segunda
+implementação real ou fronteira existente do repo — no hexagonal do repo, o
+port fica onde o repo põe, a skill não arbitra contra a arquitetura vigente);
+zero value útil; `nil` vs. vazio consciente; pacote com nome curto de domínio,
+`util`/`common`/`helpers` proibidos; não imponha arquitetura que o repo não tem.
 
-**Nomes anti-genéricos** (`references/naming.md`): proibido por padrão
-`data`, `info`, `result`, `temp`, `value`, `item`, `obj`, `manager`,
-`helper`, `utils`, `processor`, `handler`/`service` sem domínio — quando há
-nome de domínio disponível. Nome responde "o quê do domínio"
-(`pendingOrders`, não `data`). Teste de bolso: se o nome continuaria certo em
-qualquer outro programa, está genérico demais. Escopo curto tolera nome curto
-(`i`, `err`, `ctx`); escopo longo exige nome completo. Initialisms em caixa
-alta (`userID`, `parseURL`), sem stuttering (`user.Name`), receiver de 1–2
-letras consistente, sentinel `ErrX`, termo do glossário é o nome no código.
+**Idioma:** identificadores, pacotes, arquivos, testes, comentários e godoc
+**em inglês por padrão**; repo novo nasce em inglês. Português só onde o repo
+já o usa consistentemente (vence em silêncio) ou na borda do usuário final
+(UI, bot, contrato publicado, schema aplicado). Não imite o português da
+conversa nem desta skill. Misturar idiomas no mesmo pacote é defeito.
 
-**Comentários: 3 camadas com orçamento verificável**
-(`references/comments.md`): (1) godoc obrigatório em símbolo exportado,
-começando pelo nome, **1–2 linhas** de contrato e como falha — mais que isso
-só com garantia de concorrência/ownership que não caiba; (2) interno só
-porquê não óbvio — razão da escolha, restrição externa, invariante, surpresa
-deliberada; (3) proibido narração de linha **e de bloco** (`// valida o
-input` acima do bloco de validação é narração), repetição de nome/tipo,
-cabeçalho decorativo, código comentado, TODO sem dono/contexto. **Teto:**
-linhas de comentário interno novas < 10% das linhas de código novas do diff
-(godoc fora da conta); estourar exige justificativa declarada na entrega.
-Antes de entregar, liste cada comentário adicionado com uma linha de
-justificativa — o que não se justifica em uma linha, apaga. Metade da
-limpeza de comentário é renomear: nome de domínio dispensa narração.
+**Nomes** (`references/naming.md`): o **menor** nome que desambigua; contexto
+conta (`total` dentro de `Invoice` basta). Sem stuttering (`config.Config`
+pede renomear). Genérico banido só quando confunde no escopo; poucas linhas
+toleram `i`, `err`, `ctx`. Initialisms em caixa alta (`userID`), receiver de
+1–2 letras, sentinel `ErrX`. Glossário mapeia `Fatura → Invoice`; entra `Invoice`.
 
-**Logs proporcionais** (`references/logging.md`): `log/slog` estruturado,
-chave de campo estável, mensagem curta sem interpolar dado; erro logado uma
-vez na borda; nível proporcional à ação de quem lê (sem `Info` por item em
-loop); nunca segredo, PII ou payload inteiro.
+**Comentários — orçamento TOTAL, godoc dentro da conta**
+(`references/comments.md`):
 
-### 5. Check mecânico — máximo 2 ciclos
+- **Interno: zero é o padrão.** Só porquê que o código não diz: restrição
+  externa com fonte, invariante invisível, surpresa deliberada. Narração de
+  linha **e de bloco**, repetição de nome/tipo, cabeçalho decorativo, código
+  comentado: proibidos. "Razão da escolha" sozinha não basta — se ninguém
+  questionaria a alternativa, não comente.
+- **Godoc: 1 linha** por símbolo exportado não-trivial, dizendo o que a
+  assinatura não diz (garantia, como falha). Segunda linha só para sentinel,
+  concorrência/ownership ou zero-value não óbvio. Símbolo trivial
+  (`Name()`, construtor óbvio, campo óbvio): **desexporte ou omita**; se a
+  arquitetura/lint força exportar, 1 linha curta — e ela conta no orçamento.
+  Godoc que repete o nome é proibido mesmo quando "obrigatório": ou acrescenta
+  contrato, ou o símbolo não devia ser exportado.
+- **Teto medido no diff** (script em `scripts/comment-budget.sh`, §5):
+  comentários totais novos (godoc + interno + pacote + campo) **≤ 2 + 2/arquivo + 8% das
+  linhas de código novas**; internos **≤ max(1, 2%)**. Teto é teto, não
+  orçamento a gastar: a maioria dos diffs bons fica em metade disso ou menos.
+  Estourar não se resolve com justificativa: apaga, desexporta ou inline até
+  caber. Única exceção: restrição externa longa citada com fonte (link/issue)
+  no próprio comentário.
+- Sem lista de justificativa: reporte só o número (§6). Bloco `/* */` como
+  comentário interno é proibido; use `//`.
 
-1. `gofmt`/`goimports`, `go vet ./...`, testes da aceitação (`go test ./...`
-   ou o subconjunto afetado, declarando qual).
-2. Se houver `golangci-lint` e config no repositório, rode a config do
-   repositório. Se não houver config, ofereça a curada do spec-vet
-   (`.golangci.yml` curado na raiz do repositório spec-vet, se acessível)
-   — não a imponha nem a copie sem o usuário aceitar.
-3. Corrija achados de verdade; `//nolint` só com linter nomeado e motivo
-   escrito, nunca em massa para calar a ferramenta.
-4. **Revisão de julgamento sobre o diff** (o que linter nenhum pega): nomes
-   novos contra o domínio/glossário e o idioma (inglês, salvo convenção do
-   repo declarada), comentários novos contra as 3 camadas e o teto de 10%,
-   cada teste de aceitação da spec existe e passa. Liste renomeações feitas.
-5. Dois ciclos de correção no máximo. Se o segundo não fechar, pare e reporte
-   o que resta com a saída — não entre em loop de lint nem reescreva o que já
-   estava aprovado.
+**Logs/testes proporcionais:** `log/slog` na borda, uma vez, sem `Info` por
+item em loop, nunca segredo/PII. Teste: nome é a aceitação
+(`TestX_WhenY_ReturnsZ`, inglês), tabela só quando há casos da mesma função,
+`got`/`want` na falha, comportamento e não implementação. Teste não inventa
+contrato que o pedido não tinha.
 
-### 6. Entrega com evidência
+## 5. Check mecânico — máximo 2 ciclos
 
-Entregue: resumo do diff, decisões do grill e premissas assumidas, a lista
-de comentários adicionados com uma linha de justificativa cada (ou "nenhum
-comentário interno adicionado"), fora de
-escopo, testes rodados com resultado (comando + saída resumida), resultado do
-lint ou a declaração de que ele não rodou e por quê, e qualquer divergência
-entre esta skill e a convenção do repositório. `GLOSSARY.md` só se um termo de domínio
-recorrente e ambíguo tiver sido resolvido na conversa; ADR só se a decisão
-for difícil de reverter, surpreendente sem contexto e resultado de trade-off
-real — artefato sem leitor é custo.
-Nunca afirme "testes passam" sem ter rodado; nunca esconda ciclo de check que
-falhou.
+1. `gofmt`/`goimports`, `go vet ./...`, testes afetados (declare o subconjunto).
+2. **Orçamento de comentários, medido, não estimado:**
+   `git diff -U0 <base> -- '*.go' | sh scripts/comment-budget.sh`
+   (caminho relativo a esta skill; sem git, o script lê o diff do stdin).
+   Saída `comments=… code=… budget=…` vai para a entrega. Exit ≠ 0 = apagar
+   comentário/desexportar, não justificar.
+3. `golangci-lint` com a config do repo, se houver. Sem config, ofereça a
+   curada do spec-vet uma vez, sem impor nem copiar sem aceite. `//nolint` só
+   com linter nomeado e motivo, nunca em massa.
+4. Passada de deleção (§4) sobre o diff final: helper/interface/camada/
+   comentário/símbolo exportado que ninguém sente falta sai agora.
+5. Dois ciclos no máximo; se o segundo não fechar, pare e reporte com a saída.
+
+## 6. Entrega enxuta — 4 itens, nada além
+
+1. Resumo em 1–3 linhas + diffstat (arquivos, +/− linhas, símbolos exportados
+   novos).
+2. Número do orçamento: `comments=3 code=120 budget=13` (e internos, se >0).
+3. Decisões do grill/premissas, **só se houve** (≤3 linhas); fora de escopo
+   só se foi decidido no grill.
+4. Testes/lint: comando + resultado resumido, ou por que não rodou.
+
+Sem lista de justificativa de comentários, sem transcrição de spec, sem
+declaração de divergência cosmética. Nunca afirme "testes passam" sem rodar.
 
 ## References sob demanda
 
-Leia só o arquivo do tema que a tarefa toca; o corpo acima basta para tarefa
-comum. Caminhos relativos à pasta desta skill:
+Leia só o tema que a tarefa toca; o corpo basta para o comum.
 
 | Arquivo | Leia quando |
 |---|---|
-| `references/errors.md` | a tarefa cria/alterar tratamento de erro, sentinel, wrap ou API que falha |
-| `references/concurrency.md` | há goroutine, canal, `context`, timeout ou cancelamento |
-| `references/naming.md` | há símbolo novo/renomeado, pacote novo ou termo de domínio em disputa |
-| `references/comments.md` | há símbolo exportado novo ou comentário/godoc em revisão |
-| `references/interfaces.md` | há interface nova, mock/fake ou fronteira entre pacotes |
-| `references/tests.md` | vai escrever/alterar teste além dos nomes de aceitação da spec |
-| `references/logging.md` | a tarefa adiciona/altera log ou observabilidade |
+| `references/errors.md` | vai criar sentinel/tipo de erro novo ou mudar semântica de erro |
+| `references/concurrency.md` | há goroutine/canal novo ou mudança de cancelamento |
+| `references/naming.md` | há termo de domínio em disputa ou pacote novo |
+| `references/comments.md` | o orçamento estourou ou há godoc de API pública em revisão |
+| `references/interfaces.md` | está prestes a criar interface nova |
+| `references/tests.md` | teste além dos nomes de aceitação, ou fake/mock em discussão |
+| `references/logging.md` | vai adicionar log novo |
 
-Se um arquivo de referência não estiver presente (instalação parcial), siga
-só este corpo — ele é autossuficiente; references são profundidade, não
-pré-requisito.
+**Instalação parcial (só este `SKILL.md`):** o corpo é autossuficiente e o
+script de orçamento pode faltar — nesse caso conte com o comando equivalente
+da reference de comentários se ela existir, ou conte à mão declarando os três
+números. Não busque reference na rede nem interrompa a entrega para avisar da
+instalação; mencione em uma linha, no máximo, se faltar algo que a tarefa pedia.
 
 ## Anti-padrões desta skill
 
-- Perguntar fato que o repositório responde; entrevistar além do teto;
-  transformar fast lane em cerimônia.
-- Spec que descreve implementação, repete documentação existente ou não tem
-  fora de escopo.
-- Gerar helper/abstração que ninguém pediu, interface para uma implementação
-  só, comentário que narra linha ou bloco, nome que caberia em qualquer
-  programa, identificador/comentário em português porque a conversa ou esta
-  skill estão em português.
-- Calar linter com `//nolint` genérico, rodar check em loop, entregar sem
-  evidência ou com evidência inventada.
-- Gastar token relendo artefato: a spec mínima é o único documento que
-  acompanha a implementação.
+- Cerimônia maior que o diff: grill/spec/relatório para tarefa reversível.
+- Fabricar requisito no grill (cursor, clamp, sentinel, limite) que o pedido
+  e o repo não tinham; recomendar a opção completa em vez da simples.
+- Polimento uniforme: tudo documentado/testado/embrulhado no mesmo nível.
+  Julgamento é decidir onde **não** gastar: trecho difícil comentado, resto pelado.
+- Interface/camada/helper/sentinel/wrap sem chamador hoje; exportar para
+  documentar; nome longo repetindo contexto; comentário defendido em vez de apagado.
+- Estourar o orçamento e justificar; inflar código para comprar comentário;
+  entregar sem o número medido.
+- Identificador/comentário em português por imitação da conversa ou da skill.
+- Calar linter com `//nolint` genérico; loop de check; evidência inventada.
